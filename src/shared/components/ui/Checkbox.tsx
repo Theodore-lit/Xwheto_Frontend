@@ -1,37 +1,55 @@
-import { Pressable, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import React from 'react';
+import { TouchableOpacity, View, Text } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-type CheckboxProps = {
+interface CheckboxProps {
+  /** État coché */
   checked: boolean;
-  onChange: (value: boolean) => void;
+  /** Callback de changement */
+  onPress: () => void;
+  /** Label à côté de la checkbox */
+  label?: React.ReactNode;
+  /** Classe CSS additionnelle */
+  className?: string;
+  /** Désactivé */
   disabled?: boolean;
-  /** Accessible label, important car ce composant n'affiche pas de texte lui-même */
-  accessibilityLabel: string;
-};
+}
 
 /**
- * Case à cocher générique. Ne porte aucun texte : le libellé (ex. lien CGU cliquable)
- * est composé à côté par l'appelant (voir CguCheckbox.tsx pour un exemple).
+ * Composant Checkbox réutilisable
  */
-export function Checkbox({ checked, onChange, disabled, accessibilityLabel }: CheckboxProps) {
+export const Checkbox: React.FC<CheckboxProps> = ({
+  checked,
+  onPress,
+  label,
+  className = '',
+  disabled = false,
+}) => {
   return (
-    <Pressable
-      onPress={() => !disabled && onChange(!checked)}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={8}
-      className="h-5 w-5 items-center justify-center"
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      className={`flex-row items-center gap-2 ${className} ${disabled && 'opacity-50'}`}
+      activeOpacity={0.7}
     >
       <View
-        className={[
-          'h-5 w-5 items-center justify-center rounded-md border',
-          checked ? 'border-app-btn bg-app-btn' : 'border-line bg-app-card',
-          disabled ? 'opacity-50' : '',
-        ].join(' ')}
+        className={`w-6 h-6 rounded-md border-2 items-center justify-center ${
+          checked ? 'bg-brand-deep border-brand-deep' : 'border-line bg-white'
+        }`}
       >
-        {checked ? <Feather name="check" size={14} color="white" /> : null}
+        {checked && (
+          <MaterialCommunityIcons
+            name="check"
+            size={16}
+            color="white"
+          />
+        )}
       </View>
-    </Pressable>
+      {label && (
+        <Text className="font-sora text-sm text-content-main flex-1">
+          {label}
+        </Text>
+      )}
+    </TouchableOpacity>
   );
-}
+};

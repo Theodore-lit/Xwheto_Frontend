@@ -1,76 +1,164 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosInstance, AxiosError } from 'axios';
 import { useSessionStore } from '@/shared/store/sessionStore';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
+declare const process: { env: { [key: string]: string | undefined } };
 
-export const api = axios.create({
-  baseURL: BASE_URL,
-  timeout: 15_000,
-  headers: { 'Content-Type': 'application/json' },
-});
+const API_BASE_URL = process.env.API_URL || 'http://localhost:8000/api/v1';
 
-// Instance "nue" pour le refresh : sans intercepteurs, pour éviter une boucle infinie
-const bareClient = axios.create({ baseURL: BASE_URL, timeout: 15_000 });
+/**
+ * Client API pour Xwétô
+ * Gère les appels HTTP, les tokens JWT et les erreurs
+ */
+class ApiClient {
+  private client: AxiosInstance;
 
-// Endpoints qui ne doivent JAMAIS déclencher de refresh
-const NO_REFRESH_URLS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/verify-otp'];
+  constructor() {
+    this.client = axios.create({
+      baseURL: API_BASE_URL,
+      timeout: 10000,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+    // Intercepteur de requête : ajouter le token JWT
+    this.client.interceptors.request.use(
+      (config) => {
+        const { accessToken } = useSessionStore.getState();
+        if (accessToken) {
+          config.headers.Authorization = `Bearer ${accessToken}`;
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
 
-// 1) Requête : injecter le token
-api.interceptors.request.use((config) => {
-  const token = useSessionStore.getState().accessToken;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+    // Intercepteur de réponse : gérer les erreurs et refresh token
+    this.client.interceptors.response.use(
+      (response) => response,
+      async (error: AxiosError) => {
+        const originalRequest = error.config as any;
 
-// 2) Refresh "single-flight"
-let refreshPromise: Promise<string> | null = null;
+        // Si 401 et pas déjà retried, essayer de refresh le token
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true;
 
-async function refreshAccessToken(): Promise<string> {
-  const { refreshToken, setTokens } = useSessionStore.getState();
-  if (!refreshToken) throw new Error('NO_REFRESH_TOKEN');
+          try {
+            const { refreshToken } = useSessionStore.getState();
+            if (!refreshToken) throw new Error('No refresh token');
 
-  // Adapte le chemin et le body au contrat définitif du backend
-  const { data } = await bareClient.post<{ access_token: string; refresh_token: string }>(
-    '/auth/refresh',
-    { refresh_token: refreshToken },
-  );
-  setTokens(data.access_token, data.refresh_token);
-  return data.access_token;
+            const response = await this.client.post('/auth/refresh', {
+              refresh_token: refreshToken,
+            });
+
+            const { access_token, refresh_token } = response.data;
+            useSessionStore.getState().setTokens(access_token, refresh_token);
+
+            // Retry la requête originale avec le nouveau token
+            originalRequest.headers.Authorization = `Bearer ${access_token}`;
+            return this.client(originalRequest);
+          } catch (refreshError) {
+            // Refresh failed, clear session
+            useSessionStore.getState().clearSession();
+            return Promise.reject(refreshError);
+          }
+        }
+
+        return Promise.reject(error);
+      }
+    );
+  }
+
+  /**
+   * POST /auth/register
+   */
+  async register(data: {
+    full_name: string;
+    phone: string;
+    email: string;
+    password: string;
+  }) {
+    return this.client.post('/auth/register', data);
+  }
+
+  /**
+   * POST /auth/login
+   */
+  async login(data: { identifier: string; password: string }) {
+    return this.client.post('/auth/login', data);
+  }
+
+  /**
+   * POST /auth/request-otp
+   */
+  async requestOtp(data: { identifier: string; purpose?: string }) {
+    return this.client.post('/auth/request-otp', data);
+  }
+
+  /**
+   * POST /auth/verify-otp
+   */
+  async verifyOtp(data: { identifier: string; code: string }) {
+    return this.client.post('/auth/verify-otp', data);
+  }
+
+  /**
+   * GET /auth/me
+   */
+  async getMe() {
+    return this.client.get('/auth/me');
+  }
+
+  /**
+   * POST /auth/refresh
+   */
+  async refreshTokens(refreshToken: string) {
+    return this.client.post('/auth/refresh', {
+      refresh_token: refreshToken,
+    });
+  }
+
+  /**
+   * GET /houses
+   */
+  async getHouses() {
+    return this.client.get('/houses');
+  }
+
+  /**
+   * GET /houses/{id}
+   */
+  async getHouseDetails(houseId: string) {
+    return this.client.get(`/houses/${houseId}`);
+  }
+
+  /**
+   * GET /leases
+   */
+  async getLeases() {
+    return this.client.get('/leases');
+  }
+
+  /**
+   * GET /leases/{id}
+   */
+  async getLeaseDetails(leaseId: string) {
+    return this.client.get(`/leases/${leaseId}`);
+  }
+
+  /**
+   * GET /contributions/houses/{house_id}
+   */
+  async getHouseContributions(houseId: string) {
+    return this.client.get(`/contributions/houses/${houseId}`);
+  }
+
+  /**
+   * GET /cleaning/houses/{house_id}
+   */
+  async getHouseCleaningSchedule(houseId: string) {
+    return this.client.get(`/cleaning/houses/${houseId}`);
+  }
 }
 
-// 3) Réponse : gérer les 401
-api.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError) => {
-    const original = error.config as RetriableConfig | undefined;
-    const status = error.response?.status;
-
-    const shouldRefresh =
-      original &&
-      status === 401 &&
-      !original._retry &&
-      !NO_REFRESH_URLS.some((u) => original.url?.includes(u));
-
-    if (!shouldRefresh) return Promise.reject(error);
-
-    original._retry = true;
-
-    try {
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-      const newToken = await refreshPromise;
-      original.headers.Authorization = `Bearer ${newToken}`;
-      return api(original); // on rejoue la requête d'origine
-    } catch (refreshError) {
-      // Déconnexion UNIQUEMENT si le serveur a rejeté le refresh token.
-      // Une erreur réseau (pas de réponse) ne doit pas déconnecter : on est peut-être hors-ligne.
-      if (axios.isAxiosError(refreshError) && refreshError.response) {
-        useSessionStore.getState().clearSession();
-      }
-      return Promise.reject(refreshError);
-    }
-  },
-);
+export const apiClient = new ApiClient();

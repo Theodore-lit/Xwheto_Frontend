@@ -2,97 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Format des variables : "H S% L%" (sans hsl()), consommé par tailwind.config.js
+ * via hsl(var(--x) / <alpha-value>). Les hex en commentaire sont les valeurs
+ * calculées à partir du HSL (source de vérité = le HSL).
+ */
 @layer base {
-  /* ==========================================
-     LIGHT MODE (par défaut) - Liquidmorphism
-     ========================================== */
   :root {
-    /* Palette officielle Charte Xwétô */
-    --color-brand-primary: 186 64% 75%;    /* #96E1E9 - Bleu ciel */
-    --color-brand-accent: 347 40% 53%;     /* #AB5563 - Terracotta */
-    --color-brand-dark: 222 47% 11%;       /* #111827 - Ardoise */
+    /* --- Marque (identiques en clair et en sombre, sauf tint) --- */
+    --color-brand-primary: 186 64% 75%;   /* ≈ #96E0E8  Bleu Ciel (primaire charte) */
+    --color-brand-accent: 347 40% 53%;    /* ≈ #B7576C  Rosé / Terracotta (charte : #AB5563) */
+    --color-brand-dark: 222 47% 11%;      /* ≈ #0F1729  Ardoise (charte : #111827) */
+    --color-brand-deep: 186 79% 56%;      /* ≈ #36D6E7  Cyan vif (boutons, titres sur fond sombre) */
+    --color-brand-tint: 186 35% 92%;      /* ≈ #E3F0F2  Cyan grisé très clair (fonds teintés, segments inactifs) */
 
-    /* Nouvelles couleurs issues des maquettes */
-    --color-brand-deep: 192 100% 22%;      /* #005A71 - Bleu profond (accent texte, boutons) */
-    --color-brand-tint: 186 79% 79%;       /* #A1ECF4 - Cyan clair (fonds teintés) */
+    /* --- Sémantiques (clair) --- */
+    --color-text-accent: 192 100% 22%;    /* ≈ #005A71  Texte accentué (titres, liens, icônes) */
+    --color-bg-tint: 186 79% 92%;         /* ≈ #DAF7FB  Fond teinté cyan */
+    --color-btn-primary: 186 79% 56%;     /* ≈ #36D6E7  Bouton principal */
+    --color-on-btn-primary: 222 47% 11%;  /* ≈ #0F1729  Texte sur bouton principal */
 
-    /* Alias sémantiques : utiliser ceux-ci dans les écrans */
-    --color-text-accent: 192 100% 22%;     /* liens, titres accentués */
-    --color-bg-tint: 186 79% 79%;          /* bandeaux, badges, zones mises en avant */
-    --color-btn-primary: 192 100% 22%;     /* fond du bouton principal ("Se connecter") */
-    --color-on-btn-primary: 0 0% 100%;     /* texte sur bouton principal */
-
-    /* Couleurs neutres UI (Light) */
-    --color-bg-app: 210 20% 98%;           /* #F8FAFC */
-    --color-bg-card: 0 0% 100%;            /* #FFFFFF */
-    --color-text-main: 222 47% 11%;        /* #111827 */
-    --color-text-muted: 215 16% 47%;       /* #64748B */
-    --color-border: 214 32% 91%;           /* #E2E8F0 */
-
-    /* Variables Liquidmorphism */
-    --liquid-border: rgba(255, 255, 255, 0.8);
-    --liquid-shadow-top: rgba(255, 255, 255, 0.9);
-    --liquid-shadow-bottom: rgba(161, 236, 244, 0.3); /* aligné sur #A1ECF4 */
+    --color-bg-app: 210 20% 98%;          /* ≈ #F9FAFB  Fond d'écran */
+    --color-bg-card: 0 0% 100%;           /*   #FFFFFF  Cartes */
+    --color-text-main: 222 47% 11%;       /* ≈ #0F1729  Texte principal */
+    --color-text-muted: 215 16% 47%;      /* ≈ #65758B  Texte secondaire */
+    --color-border: 214 32% 91%;          /* ≈ #E1E7EF  Bordures (inputs, cartes) */
   }
 
-  /* ==========================================
-     DARK MODE
-     ========================================== */
   .dark {
-    --color-brand-primary: 186 64% 75%;
-    --color-brand-accent: 347 40% 53%;
-    --color-brand-dark: 222 47% 11%;
+    /* --- Marque --- */
+    --color-brand-primary: 186 64% 75%;   /* ≈ #96E0E8  inchangé */
+    --color-brand-accent: 347 40% 53%;    /* ≈ #B7576C  inchangé */
+    --color-brand-dark: 222 47% 11%;      /* ≈ #0F1729  inchangé */
+    --color-brand-deep: 186 79% 56%;      /* ≈ #36D6E7  inchangé */
+    --color-brand-tint: 186 79% 18%;      /* ≈ #0A4B52  Cyan sombre (fonds teintés en dark) */
 
-    --color-brand-deep: 192 100% 22%;
-    --color-brand-tint: 186 79% 79%;
+    /* --- Sémantiques (sombre) --- */
+    --color-text-accent: 186 79% 56%;     /* ≈ #36D6E7  Plus clair pour rester lisible sur fond sombre */
+    --color-bg-tint: 186 70% 15%;         /* ≈ #0B3C41  Fond teinté cyan sombre */
+    --color-btn-primary: 186 79% 56%;     /* ≈ #36D6E7  Bouton principal */
+    --color-on-btn-primary: 222 47% 11%;  /* ≈ #0F1729  Texte sur bouton principal */
 
-    /* En dark, #005A71 est illisible sur fond sombre : on éclaircit */
-    --color-text-accent: 186 64% 75%;      /* #96E1E9 */
-    --color-bg-tint: 192 60% 18%;          /* fond teinté sombre */
-    --color-btn-primary: 186 64% 75%;      /* bouton cyan en dark */
-    --color-on-btn-primary: 222 47% 11%;   /* texte sombre sur bouton clair */
-
-    --color-bg-app: 222 47% 7%;            /* #0B0F17 */
-    --color-bg-card: 222 47% 12%;          /* #111827 */
-    --color-text-main: 210 40% 98%;        /* #F8FAFC */
-    --color-text-muted: 215 20% 65%;       /* #94A3B8 */
-    --color-border: 217 19% 27%;           /* #334155 */
-
-    /* Variables Glassmorphism */
-    --glass-bg: rgba(17, 24, 39, 0.55);
-    --glass-border: rgba(150, 225, 233, 0.18);
-    --glass-glow: rgba(150, 225, 233, 0.15);
-  }
-}
-
-@layer utilities {
-  /* --- LIQUIDMORPHISM (LIGHT) --- */
-  .liquid-card {
-    background-color: rgba(255, 255, 255, 0.75);
-    border-width: 1.5px;
-    border-color: var(--liquid-border);
-    border-radius: 24px;
-    box-shadow:
-      -6px -6px 14px var(--liquid-shadow-top),
-      8px 12px 20px var(--liquid-shadow-bottom);
+    --color-bg-app: 222 47% 7%;           /* ≈ #090E1A  Fond d'écran */
+    --color-bg-card: 222 47% 12%;         /* ≈ #10192D  Cartes */
+    --color-text-main: 210 40% 98%;       /* ≈ #F8FAFC  Texte principal */
+    --color-text-muted: 215 20% 65%;      /* ≈ #94A3B8  Texte secondaire */
+    --color-border: 217 19% 27%;          /* ≈ #384252  Bordures */
   }
 
-  /* --- GLASSMORPHISM (DARK) --- */
-  .dark .glass-card {
-    background-color: var(--glass-bg);
-    border-width: 1px;
-    border-color: var(--glass-border);
-    border-radius: 24px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  }
 
-  /* --- HALO LUMINEUX --- */
-  .dark .glow-primary {
-    box-shadow: 0 0 25px var(--glass-glow);
-  }
+  @layer utilities {
 
-  .dark .glow-button {
-    box-shadow: 0 0 20px rgba(150, 225, 233, 0.4);
+    /* --- LIQUIDMORPHISM (LIGHT) --- */
+    .liquid-card {
+      background-color: rgba(255, 255, 255, 0.75);
+      border-width: 1.5px;
+      border-color: var(--liquid-border);
+      border-radius: 24px;
+      box-shadow:
+        -6px -6px 14px var(--liquid-shadow-top),
+        8px 12px 20px var(--liquid-shadow-bottom);
+    }
+
+    /* --- GLASSMORPHISM (DARK) --- */
+    .dark .glass-card {
+      background-color: var(--glass-bg);
+      border-width: 1px;
+      border-color: var(--glass-border);
+      border-radius: 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    /* --- HALO LUMINEUX --- */
+    .dark .glow-primary {
+      box-shadow: 0 0 25px var(--glass-glow);
+    }
+
+    .dark .glow-button {
+      box-shadow: 0 0 20px rgba(150, 225, 233, 0.4);
+    }
   }
 }
